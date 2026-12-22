@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frutix — Panel de pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+main{padding:1.5rem 0 3rem;display:grid;gap:1.2rem;grid-template-columns:minmax(0,1fr)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap}.row button{cursor:pointer}
+.box{background:#fff;border:1px solid var(--border);border-radius:18px;padding:1.2rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem}
+.kpis b{display:block;font:800 2.1rem 'Baloo 2',sans-serif;color:var(--sign)}
+.bars{display:flex;gap:4px;height:240px;overflow-x:auto}
+.bar{flex:1;min-width:22px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:.65rem}
+.bar i{display:block;background:linear-gradient(var(--mango),var(--primary));border-radius:6px 6px 0 0;animation:grow .7s ease}
+.meter{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--sign),var(--mango));margin-bottom:.8rem;animation:wide .7s ease}
+@keyframes grow{from{height:0}}@keyframes wide{from{width:0}}
+</style></head><body><main class="container">
+<h1>🍊 Panel de pedidos</h1>
+<div class="row"><input id="key" class="panel-input" type="password" placeholder="Clave del panel" aria-label="Clave del panel"><button class="btn btn-primary btn-sm" id="load">Ver pedidos</button><button class="btn btn-outline btn-sm" id="demo">Ver ejemplo</button></div>
+<p id="status">Ingresa tu clave y pulsa “Ver pedidos”.</p>
+<div class="box"><h2>Pagos por verificar</h2><p>Antes de confirmar, abre tu Yape y revisa nombre, monto y código.</p><div id="pending"></div></div>
+<div class="row" id="tabs"><button class="cat-pill active" data-r="1">Hoy (por hora)</button><button class="cat-pill" data-r="7">Semana</button><button class="cat-pill" data-r="30">Mes</button></div>
+<div class="kpis"><div class="box">Pagos confirmados<b id="count"></b></div><div class="box">Cobrado con Yape<b id="sum"></b></div><div class="box">Ticket promedio<b id="avg"></b></div></div>
+<div class="box"><h2>Monto en soles</h2><div class="bars" id="chart"></div></div>
+<div class="box"><h2>Los más pedidos</h2><div id="top"></div></div>
+</main>
+<script>
+const $ = id => document.getElementById(id), money = n => 'S/ ' + n.toFixed(2);
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+let orders = [], range = 1;
+
+function render() {
+  const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - range + 1);
+  const list = orders.filter(o => o.estado === 'confirmado' && new Date(o.date) >= start);
+  $('pending').innerHTML = orders.filter(o => o.estado === 'pendiente').map(o => `<p><b>#${esc(o.id)} ${esc(o.nombre)}: ${money(o.total)}</b> · código ${esc(o.codigo || 'sin código')}<br>${o.items.map(i => i.qty + 'x ' + esc(i.name)).join(', ')} · ${new Date(o.date).toLocaleString('es-PE')} · llega en ${esc(o.eta)}</p>
+    <div class="row" style="margin-bottom:1rem"><button class="btn btn-sm btn-whatsapp" data-id="${esc(o.id)}" data-estado="confirmado">Confirmar pago</button><button class="btn btn-sm btn-outline" data-id="${esc(o.id)}" data-estado="rechazado">Rechazar</button></div>`).join('') || '<p>No hay pagos pendientes.</p>';
+  const slots = Array.from({ length: range === 1 ? 24 : range }, (_, i) => {
+    if (range === 1) return [i, i + 'h'];
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    return [d.toDateString(), d.getDate() + '/' + (d.getMonth() + 1)];
+  });
+  const sums = {}, prods = {};
+  let total = 0;
+  list.forEach(o => {
+    const d = new Date(o.date), k = range === 1 ? d.getHours() : d.toDateString();
+    sums[k] = (sums[k] || 0) + o.total; total += o.total;
+    o.items.forEach(i => prods[i.name] = (prods[i.name] || 0) + i.qty);
+  });
+  $('count').textContent = list.length;
+  $('sum').textContent = money(total);
+  $('avg').textContent = money(list.length ? total / list.length : 0);
+  const max = Math.max(1, ...Object.values(sums));
+  $('chart').innerHTML = slots.map(([k, label]) => {
+    const v = sums[k] || 0;
+    return `<div class="bar" title="${label}: ${money(v)}">${v ? Math.round(v) : ''}<i style="height:${v / max * 80}%"></i>${label}</div>`;
+  }).join('');
+  const top = Object.entries(prods).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('top').innerHTML = top.map(([n, q]) => `<p>${esc(n)}: <b>${q}</b></p><div class="meter" style="width:${q / top[0][1] * 100}%"></div>`).join('') || '<p>Aún no hay pedidos en este periodo.</p>';
+}
+
+let timer;
+async function load() {
+  try {
+    const r = await fetch('/api/pedidos', { headers: { 'x-clave': $('key').value } });
+    if (r.status === 401) { clearInterval(timer); orders = []; $('status').textContent = 'Clave incorrecta. Vuelve a escribirla.'; return render(); }
+    if (!r.ok) throw 0;
+    orders = await r.json();
+    $('status').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-PE');
+  } catch {
+    $('status').textContent = 'No se pudo leer el servidor. Revisa que server.js esté en marcha.';
+  }
+  render();
+}
+$('load').onclick = () => { clearInterval(timer); timer = setInterval(load, 20000); load(); };
+$('pending').onclick = async e => {
+  const { id, estado } = e.target.dataset;
+  if (!id) return;
+  e.target.disabled = true;
+  try {
+    const r = await fetch('/api/pedidos', { method: 'PATCH', headers: { 'x-clave': $('key').value }, body: JSON.stringify({ id, estado }) });
+    if (!r.ok) throw 0;
+    await load();
+  } catch {
+    e.target.disabled = false;
+    $('status').textContent = 'No se guardó el cambio. Inténtalo otra vez.';
+  }
+};
+$('demo').onclick = () => {
+  clearInterval(timer);
+  const names = ['Fresa', 'Naranja', 'Mango', 'Sandía + Fresa', 'Fresa + Mango'];
+  orders = Array.from({ length: 220 }, () => {
+    const d = new Date(), q = 1 + Math.floor(Math.random() * 3);
+    d.setDate(d.getDate() - Math.floor(Math.random() * 30));
+    d.setHours(8 + Math.floor(Math.random() * 14));
+    return { estado: 'confirmado', date: d.toISOString(), total: q * 5, items: [{ name: names[Math.floor(Math.random() * 5)], qty: q }] };
+  });
+  $('status').textContent = 'Datos de ejemplo: no son ventas reales.';
+  render();
+};
+$('tabs').onclick = e => {
+  if (!e.target.dataset.r) return;
+  range = +e.target.dataset.r;
+  [...$('tabs').children].forEach(b => b.classList.toggle('active', b === e.target));
+  render();
+};
+render();
+</script></body></html>

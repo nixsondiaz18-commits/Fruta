@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frutix — Jugos naturales para recoger en la Panamericana</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Header Sticky -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="#" class="brand">
+          <span class="brand-icon">🍊</span>
+          <span class="brand-name">Frutix</span>
+        </a>
+
+        <div class="mode-toggle" role="group" aria-label="Modalidad de pedido">
+          <!--<button class="mode-btn active" data-mode="delivery">🛵 Delivery</button>-->
+          <button class="mode-btn active" data-mode="pickup">🏪 Recojo</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Buscar jugos..." autocomplete="off" />
+        <button id="clearSearch" class="clear-btn" aria-label="Limpiar búsqueda" hidden>✕</button>
+      </div>
+
+      <button id="openCartBtn" class="cart-trigger" aria-label="Abrir carrito">
+        <span class="cart-icon">🛒</span>
+        <span id="cartCount" class="cart-badge">0</span>
+        <span id="cartHeaderTotal" class="cart-total">S/ 0.00</span>
+      </button>
+    </div>
+
+    <!-- Barra de categorías sticky -->
+    <nav class="categories-nav" aria-label="Categorías del menú">
+      <div class="container categories-scroll" id="categoriesBar"></div>
+    </nav>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <h1>Para, recoge y sigue tu ruta.</h1>
+        <p>Jugos de fruta natural hechos al momento, al costado de la Panamericana. Pide antes de llegar.</p>
+        <div class="hero-actions">
+          <a href="#clasicos" class="btn btn-primary">Pedir mi jugo</a>
+          <a href="#ubicacion" class="btn btn-outline">Cómo llegar</a>
+          <button id="joinPointsBtn" class="btn btn-accent">Unirme a FrutiPoints</button>
+        </div>
+      </div>
+      <div class="stage" aria-hidden="true"><div class="glass"></div><span>🍓</span><span>🥭</span><span>🍍</span></div>
+    </div>
+    <div class="road" aria-hidden="true"><div class="car">🚗</div></div>
+  </section>
+
+  <!-- Contenido Principal: Menú -->
+  <main class="container main-content" id="menuContainer"></main>
+
+  <!-- Modal de Personalización -->
+  <div id="productModal" class="modal-overlay" hidden aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="closeModalBtn" class="modal-close" aria-label="Cerrar">✕</button>
+      <div class="modal-header">
+        <div id="modalEmoji" class="modal-emoji">🍹</div>
+        <div>
+          <span id="modalCategory" class="modal-cat">Categoría</span>
+          <h2 id="modalTitle">Nombre del Producto</h2>
+          <p id="modalDesc" class="modal-desc"></p>
+        </div>
+      </div>
+
+      <div id="modalOptions" class="modal-options"></div>
+
+      <div class="modal-footer">
+        <div class="qty-control">
+          <button id="modalQtyMinus" type="button">−</button>
+          <span id="modalQtyValue">1</span>
+          <button id="modalQtyPlus" type="button">+</button>
+        </div>
+        <button id="addToCartConfirm" class="btn btn-primary btn-block">
+          Agregar • <span id="modalTotalPrice">S/ 0.00</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carrito Lateral (Drawer) -->
+  <div id="cartOverlay" class="drawer-overlay" hidden></div>
+  <aside id="cartDrawer" class="cart-drawer" aria-label="Tu pedido">
+    <div class="drawer-header">
+      <h2>Tu Pedido</h2>
+      <button id="closeCartBtn" class="modal-close" aria-label="Cerrar carrito">✕</button>
+    </div>
+    <div id="cartItems" class="drawer-body"></div>
+    <div class="drawer-footer">
+      <div class="summary-row">
+        <span>Subtotal</span>
+        <span id="cartSubtotal">S/ 0.00</span>
+      </div>
+      <div class="summary-row" id="deliveryFeeRow">
+        <span>Delivery estimado</span>
+        <span id="cartDeliveryFee">S/ 5.00</span>
+      </div> 
+      <div class="summary-row total">
+        <span>Total</span>
+        <span id="cartGrandTotal">S/ 0.00</span>
+      </div>
+      <label>Tu nombre <input id="clientName" maxlength="40" autocomplete="name"></label>
+      <label>¿En cuánto llegas?<select id="eta"><option>10 minutos</option><option selected>20 minutos</option><option>30 minutos</option><option>1 hora</option></select></label>
+      <div class="yape">
+        <strong>💜 Paga con Yape</strong>
+
+    <p>
+        Yapea el total al
+        <b id="yapeNum"></b>
+        <br>
+        <span id="yapeName"></span>
+    </p>
+
+    <button type="button" class="btn-copy-yape" onclick="copiarYape()">
+        📋 Copiar número de Yape
+    </button>
+
+    <span id="yapeMessage" class="yape-message"></span>
+<!--
+   
+<img src="img/yape-qr.png"
+         alt="Código QR de Yape de Frutix"
+         onerror="this.remove()">
+-->
+     
+      </div>
+      <label>Código de seguridad de tu yapeo<input id="yapeCode" inputmode="numeric" maxlength="3" placeholder="3 dígitos, si Yape te lo muestra"></label>
+      <button id="checkoutWhatsAppBtn" class="btn btn-whatsapp btn-block">💬 Ya yapeé, enviar pedido</button>
+    </div>
+  </aside>
+
+  <!-- Botón flotante de WhatsApp -->
+  <a id="floatingWhatsApp" href="https://wa.me/51922393359?text=Hola%20Frutix,%20quiero%20hacer%20un%20pedido" target="_blank" rel="noopener" class="whatsapp-fab" aria-label="Pedir por WhatsApp">
+    💬
+  </a>
+
+  <section id="ubicacion" class="container visit">
+    <h2>Estamos al costado de la Panamericana</h2>
+    <ol><li>Arma tu pedido aquí.</li><li>Envíalo por WhatsApp y dinos en cuánto llegas.</li><li>Recógelo en tienda.</li></ol>
+    <a id="mapLink" class="btn" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand footer-brand">
+          <span class="brand-icon">🍊</span>
+          <span class="brand-name">Frutix</span>
+        </div>
+        <p class="footer-note">Fruta natural seleccionada, preparada al momento para tu viaje.</p>
+      </div>
+      <div>
+        <h4>Secciones</h4>
+        <ul>
+          <li><a href="#clasicos">Clásicos</a></li>
+          <li><a href="#especiales">Especiales</a></li>
+          <!-- <li><a href="#bubble-tea">Bubble Tea</a></li>
+          <li><a href="#combos">Combos</a></li> -->
+        </ul>
+      </div>
+      <div>
+        <h4>Atención</h4>
+        <ul>
+          <li>Lun - Dom: 8:00 am - 9:30 pm</li>
+          <li>Recojo en tienda</li>
+          <li>Libro de Reclamaciones</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Síguenos</h4>
+        <div class="social-links">
+          <a href="#" aria-label="Instagram">Instagram</a>
+          <a href="#" aria-label="Facebook">Facebook</a>
+          <a href="#" aria-label="TikTok">TikTok</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container">© 2026 Frutix. Todos los derechos reservados.</div>
+    </div>
+  </footer>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="toast" hidden>Producto agregado al carrito</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
